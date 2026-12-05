@@ -5,7 +5,9 @@ FROM registry.access.redhat.com/ubi9/nodejs-22-minimal:latest AS web
 USER 0
 WORKDIR /web
 COPY frontend/package*.json ./
-RUN npm ci --no-audit --no-fund
+# --include=optional: los binarios nativos de rolldown (Vite) son dependencias opcionales por plataforma. El 5 dic la capa
+# en cache de la Pi quedo sin el de linux-arm64 y el build fallo; cambiar la linea obliga a reinstalar limpio.
+RUN npm ci --no-audit --no-fund --include=optional
 COPY frontend .
 # VITE_API_URL=/ -> la web llama a /api en su propio dominio; VITE_DEMO vacio = sin aviso de pruebas.
 ARG VITE_DEMO=1
