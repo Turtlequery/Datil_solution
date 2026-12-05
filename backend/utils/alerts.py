@@ -3,7 +3,8 @@
 La crea el cliente (al comprar o despues) o su consultor. Al cliente se le avisa cuando se cumple; el consultor
 las ve en su panel desde antes: ya al 60% y al 80% del umbral (con 10% de perdida, a las perdidas de 6% y 8%) para
 que pueda actuar. La indicacion (avisar, vender, comprar) es solo una sugerencia: nunca se opera sola.
-Las alertas se evaluan cuando alguien abre la app, no hay un proceso en segundo plano.
+Se evaluan al abrir la app y, sin que nadie la abra, cada 15 minutos (modules/vigilancia_alertas). Al cumplirse avisa a quien
+la puso: al cliente en su bandeja, Telegram o correo; al consultor por Telegram o correo.
 Persisten en alertas (regla y nivel actual) y eventos_alerta (cada cambio de nivel).
 """
 from db import connection as c
@@ -81,6 +82,22 @@ def remove(username, alert_id, author):
         "AND creada_por = (SELECT id FROM usuarios WHERE usuario = %s)", (alert_id, username, author["username"])) > 0
 
 
+def _avisar_cumplida(username, alert, move, event_id):
+    """Al cumplirse, avisa a quien la puso: al cliente en su bandeja (y Telegram o correo si los tiene); al consultor por
+    Telegram o correo, porque no tiene bandeja. Al cliente no le llega la alerta que puso su consultor."""
+    word = "perdió" if alert["kind"] == "loss" else "ganó"
+    indicacion = INDICATION_TEXT[alert["indication"]]
+    if alert["by_role"] == "usuario":
+        notifications.add(username, SYSTEM, notifications.ALERT, f"Alerta cumplida: {alert['symbol']}",
+                          f"{alert['symbol']} {word} {abs(move)}% desde tu costo (tu alerta era de {alert['percent']}%). "
+                          f"{indicacion}", event_id)
+        return
+    nombre = c.fetch_one("SELECT nombre FROM usuarios WHERE usuario = %s", (username,))["nombre"]
+    notifications.a_usuario(alert["by"], f"Alerta cumplida de {nombre}: {alert['symbol']}",
+                            f"{alert['symbol']} de tu cliente {nombre} ({username}) {word} {abs(move)}% desde su costo "
+                            f"(tu alerta era de {alert['percent']}%). {indicacion}")
+
+
 def evaluate(username, view):
     """Alertas del usuario con su movimiento y nivel de hoy. Al cumplirse una del cliente, le deja un aviso."""
     rows = []
@@ -93,11 +110,8 @@ def evaluate(username, view):
             if level != alert["level"]:
                 event = c.fetch_one("INSERT INTO eventos_alerta (alerta_id, nivel_anterior, nivel_nuevo, movimiento_pct) "
                                     "VALUES (%s, %s, %s, %s) RETURNING id", (r["id"], alert["level"], level, move))
-                if level == 3 and alert["by_role"] == "usuario":
-                    word = "perdió" if alert["kind"] == "loss" else "ganó"
-                    notifications.add(username, SYSTEM, notifications.ALERT, f"Alerta cumplida: {alert['symbol']}",
-                                      f"{alert['symbol']} {word} {abs(move)}% desde tu costo (tu alerta era de {alert['percent']}%). "
-                                      f"{INDICATION_TEXT[alert['indication']]}", event["id"])
+                if level == 3:
+                    _avisar_cumplida(username, alert, move, event["id"])
                 c.execute("UPDATE alertas SET nivel = %s, nivel_desde = now() WHERE id = %s", (level, r["id"]))
                 alert = _item(c.fetch_one(SQL + " AND a.id = %s", (r["id"],)))
             rows.append({**alert, "move": move})

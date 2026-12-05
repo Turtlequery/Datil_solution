@@ -65,15 +65,17 @@ def a_administradores(titulo, texto):
     """Telegram y correo a cada administrador activo que los tenga y no los haya apagado (el admin no tiene bandeja web).
 
     Devuelve a cuantos se les aviso por algun canal externo."""
-    avisados = 0
-    for admin in integraciones_repo.administradores():
-        canales, chat, destino = canales_de(admin)
-        if "telegram" in canales:
-            telegram.send(chat, f"Datil Solutions · {titulo}\n\n{texto}")
-        if "correo" in canales:
-            avisos_correo.send(destino, titulo, texto)
-        avisados += len(canales) > 1        # "web" siempre va en la lista: solo cuenta si hubo un canal externo
-    return avisados
+    return sum(a_usuario(admin, titulo, texto) for admin in integraciones_repo.administradores())
+
+
+def a_usuario(username, titulo, texto):
+    """Telegram y correo a `username` si los tiene y no los apago (sin bandeja web). True si salio por algun canal."""
+    canales, chat, destino = canales_de(username)
+    if "telegram" in canales:
+        telegram.send(chat, f"Datil Solutions · {titulo}\n\n{texto}")
+    if "correo" in canales:
+        avisos_correo.send(destino, titulo, texto)
+    return len(canales) > 1        # "web" siempre va en la lista: solo cuenta si hubo un canal externo
 
 
 def add(recipient, sender, kind, title, message, event_id=None):

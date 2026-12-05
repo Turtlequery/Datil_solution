@@ -299,7 +299,7 @@ def delete_private_note(username, note_id):
 @require_role("consultor")
 @require_permission("consultor")
 def add_client_alert(username):
-    """Alerta puesta por el consultor: solo la ve el, el cliente no recibe aviso al cumplirse."""
+    """Alerta puesta por el consultor: solo la ve el; al cumplirse le llega a el por Telegram o correo, no al cliente."""
     _, error = _client_or_404(username)
     if error:
         return error
