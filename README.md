@@ -88,6 +88,11 @@ $env:CIFRADO_DATIL="<clave base64 de 32 bytes>"; $env:SECRET_KEY="<clave de prue
 Get-ChildItem tests\test_*.py | ForEach-Object { python -I $_.FullName }
 ```
 
+## Acceso en dos pasos y cuentas demo
+- Cada cuenta tiene su propio código de la app autenticadora. El QR no cambia si se cierra la pantalla antes de terminar el registro: se reusa el secreto pendiente, así que el código ya escaneado sigue sirviendo.
+- Detrás del túnel de Cloudflare todas las peticiones llegan desde la red de Docker. Con `DATIL_PROXIES_CONFIABLES` (en el compose, `172.16.0.0/12`) la app toma la IP real de `CF-Connecting-IP` y el bloqueo por IP alcanza solo a quien falló, no a todos. Sin la variable, ese encabezado no se cree nunca.
+- Cuentas demo de solo lectura: `demo-admin`, `demo-consultor` y `demo-usuario`, contraseña `demo`, código de dos pasos `000000` (se ven en la pantalla de inicio). Cada una ve lo mismo que su cuenta principal (`admin`, `consultor`, `usuario`; columna `usuarios.espejo_de`), pero cualquier cambio regresa 403; solo pueden cerrar sesión y preguntar al asistente. No se bloquean por intentos fallidos (el bloqueo por IP sí les aplica). Se crean solas con `database/schema/R__cuentas_demo.sql`.
+
 ## Operación segura
 - **No** uses `docker compose down -v` (borra el volumen `datil-solution_pgdata` con todos los datos). Para detener: `docker compose stop` o `docker compose down` (sin `-v`).
 - La migración es repetible: `docker compose run --rm migrate` no duplica datos.
