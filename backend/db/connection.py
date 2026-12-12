@@ -153,7 +153,7 @@ def transaction():
 # Cada sesion demo tiene su conexion con una transaccion que nunca se confirma: ve los datos reales, lo que cambia
 # solo existe para ella y al cerrar sesion, volver a entrar o quedarse quieta se deshace (ROLLBACK). Nada llega a la base.
 SANDBOX_INACTIVIDAD = 10 * 60  # segundos, igual que la sesion
-MAX_SANDBOXES = 6  # conexiones abiertas a la vez; si se llena se descarta la que lleva mas tiempo quieta
+MAX_SANDBOXES = 24  # 3 cuentas demo x 8 personas (seguridad/acceso.PERSONAS_POR_DEMO); si aun asi se llena, se descarta la mas quieta
 # Respaldo en PostgreSQL: si la app no la cierra (reinicio, hilo colgado), el servidor corta la conexion y suelta sus filas
 _CORTE_POSTGRES = f"{SANDBOX_INACTIVIDAD + 60}s"
 

@@ -28,6 +28,9 @@ def _credenciales_invalidas(usuario_escrito: str, usuario, ip: str) -> ErrorSegu
     return ErrorSeguridad("Credenciales inválidas", 401, attempts_left=est.intentos_restantes)
 
 
+PERSONAS_POR_DEMO = 8  # sesiones (y sandboxes) a la vez por cuenta demo
+
+
 def primer_paso(usuario_escrito: str, contrasena: str, ip: str):
     """(usuario, reto): siempre falta el segundo paso. ErrorSeguridad si no puede entrar."""
     est = bloqueo.estado(usuario_escrito, ip)
@@ -46,6 +49,9 @@ def primer_paso(usuario_escrito: str, contrasena: str, ip: str):
 
     # Todas las cuentas usan segundo paso: con uno activo se pide el codigo; sin uno, primero se registra la app (QR).
     if usuario["espejo_de"]:
+        if len(repo.sesiones_vigentes(usuario["id"])) >= PERSONAS_POR_DEMO:  # nadie saca a nadie: el que llega espera
+            raise ErrorSeguridad(f"Esta cuenta demo está en uso ({PERSONAS_POR_DEMO} personas a la vez). "
+                                 "Prueba con otra o intenta en unos minutos.", 409)
         reto = dos_pasos.reto_demo(usuario, ip)
     elif usuario["dos_pasos_activo"]:
         reto = dos_pasos.reto_de_inicio_de_sesion(usuario, ip)
