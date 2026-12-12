@@ -30,4 +30,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Construir y desplegar
-        run: bash "$HOME/migracion/scripts/desplegar.sh" datil "$GITHUB_WORKSPACE"
+        run: bash "$HOME/estructura/scripts/desplegar.sh" datil "$GITHUB_WORKSPACE"
