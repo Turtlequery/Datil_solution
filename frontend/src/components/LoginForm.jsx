@@ -3,11 +3,13 @@ import { useAuth } from "../contexts/AuthContext";
 import { apiError } from "../utils/errors";
 import Logo from "./Logo";
 
-// Cuentas del demo público (solo lectura); los datos de prueba están en data/users.json.
+// Cuentas demo: ven lo mismo que su cuenta principal pero no pueden cambiar nada (database/schema/R__cuentas_demo.sql).
+const DEMO_PASSWORD = "demo";
+const DEMO_CODE = "000000";
 const DEMO_ACCOUNTS = [
-  { role: "Administrador", username: "admin", password: "admin", about: "Controla el sistema: usuarios, puestos y permisos." },
-  { role: "Consultor", username: "consultor", password: "consultor", about: "Ve a sus clientes, su riesgo y les manda avisos." },
-  { role: "Usuario", username: "usuario", password: "usuario", about: "Compra y vende, y ve su cartera, sus riesgos y los avisos de su consultor." },
+  { role: "Administrador", username: "demo-admin", about: "Usuarios, puestos y permisos del sistema." },
+  { role: "Consultor", username: "demo-consultor", about: "Sus clientes, su riesgo y los avisos que les manda." },
+  { role: "Usuario", username: "demo-usuario", about: "Su cartera, sus riesgos y los avisos de su consultor." },
 ];
 
 export default function LoginForm({ enfocar = true, mostrarDemo = true }) {
@@ -51,7 +53,7 @@ export default function LoginForm({ enfocar = true, mostrarDemo = true }) {
       const res = await login(username, password);
       if (res.requires2fa) {
         setReto(res);
-        setCode("");
+        setCode(res.method === "demo" ? res.demoCode ?? DEMO_CODE : "");
         setEspera(res.resendIn ?? 0);
         setPassword("");
       }
@@ -203,6 +205,7 @@ export default function LoginForm({ enfocar = true, mostrarDemo = true }) {
 
   if (reto) {
     const porCorreo = reto.method === "correo";
+    const demo = reto.method === "demo";
     return (
       <div className="datil-login-page">
         <form className="datil-login-card" onSubmit={handleVerify}>
@@ -221,9 +224,11 @@ export default function LoginForm({ enfocar = true, mostrarDemo = true }) {
             </>
           ) : (
             <p>
-              {porCorreo
-                ? `Escribe el código de 6 dígitos que enviamos a ${reto.email}.`
-                : "Escribe el código de 6 dígitos de tu app autenticadora."}
+              {demo
+                ? `Cuenta demo de solo lectura: su código de dos pasos siempre es ${reto.demoCode ?? DEMO_CODE}.`
+                : porCorreo
+                  ? `Escribe el código de 6 dígitos que enviamos a ${reto.email}.`
+                  : "Escribe el código de 6 dígitos de tu app autenticadora."}
             </p>
           )}
           <label>
@@ -249,7 +254,7 @@ export default function LoginForm({ enfocar = true, mostrarDemo = true }) {
               {espera > 0 ? `Reenviar código (${espera} s)` : "Reenviar código"}
             </button>
           )}
-          {!reto.setup && !porCorreo && (
+          {!reto.setup && !porCorreo && !demo && (
             <div className="datil-field-block">
               {reto.recoveryEmail ? (
                 <>
@@ -303,9 +308,13 @@ export default function LoginForm({ enfocar = true, mostrarDemo = true }) {
         <button className="datil-btn datil-btn-primary" type="submit" disabled={loading || !username || !password}>
           {loading ? "Ingresando..." : "Iniciar sesión"}
         </button>
-        {mostrarDemo && import.meta.env.VITE_DEMO && (
+        {mostrarDemo && (
           <div className="datil-demo-hint">
-            <p>Cuentas de prueba, solo lectura. Toca una para llenar los datos:</p>
+            <p>
+              Cuentas demo de solo lectura.
+              <br />
+              Contraseña <b>{DEMO_PASSWORD}</b> · código de dos pasos <b>{DEMO_CODE}</b>
+            </p>
             <ul className="datil-demo-accounts">
               {DEMO_ACCOUNTS.map((a) => (
                 <li key={a.username}>
@@ -314,12 +323,11 @@ export default function LoginForm({ enfocar = true, mostrarDemo = true }) {
                     className="datil-link"
                     onClick={() => {
                       setUsername(a.username);
-                      setPassword(a.password);
+                      setPassword(DEMO_PASSWORD);
                     }}
                   >
-                    {a.role}
-                  </button>{" "}
-                  usuario <b>{a.username}</b> · contraseña <b>{a.password}</b>
+                    {a.role}: <b>{a.username}</b>
+                  </button>
                   <div>{a.about}</div>
                 </li>
               ))}

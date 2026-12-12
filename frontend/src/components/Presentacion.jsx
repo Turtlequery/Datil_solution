@@ -299,7 +299,7 @@ export default function Presentacion() {
         <section className="dl-seccion dl-acceso" id="acceso" aria-label="Iniciar sesión">
           <div className="dl-login">
             <div className="dl-login-form">
-              <LoginForm enfocar={false} mostrarDemo={false} />
+              <LoginForm enfocar={false} />
             </div>
             <aside className="dl-login-arte">
               <GraficaHeroe id="login" />

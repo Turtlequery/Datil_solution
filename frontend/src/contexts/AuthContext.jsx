@@ -129,6 +129,7 @@ export function AuthProvider({ children }) {
         recoveryEmail: data.recovery_email,
         resendIn: data.resend_in,
         setup: data.setup,
+        demoCode: data.demo_code,
       };
     }
     startSession(data);

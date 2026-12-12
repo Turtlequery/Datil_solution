@@ -79,9 +79,12 @@ def _usuario_actual():
 
 
 def _sesion(usuario):
+    # Cuenta demo: el token es suyo (asi se bloquean sus escrituras), pero el navegador la ve como la cuenta que refleja,
+    # igual que el servidor (utils/decorators.require_auth).
+    visible = repo.usuario_por_id(usuario["espejo_de"]) if usuario["espejo_de"] else usuario
     return {
         "token": create_token(usuario["id"], usuario["usuario"], usuario["rol"]),
-        "user": {"id": usuario["id"], "username": usuario["usuario"], "name": usuario["nombre"], "role": usuario["rol"],
+        "user": {"id": visible["id"], "username": visible["usuario"], "name": visible["nombre"], "role": visible["rol"],
                  "demo": bool(usuario["espejo_de"])},
         "session_timeout": int(Config.SESSION_TIMEOUT.total_seconds()),
     }
