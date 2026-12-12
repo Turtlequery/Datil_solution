@@ -3,6 +3,7 @@
 // y en el inglés {1}, {2}... son esas capturas en orden.
 // Lo que escribe una persona (avisos de un consultor, notas, nombres, metas) no se traduce a propósito.
 export const EXACTO = {
+  "Cuenta demo: las cuentas y la seguridad no se cambian; lo demás sí, en tu espacio de prueba, y se borra al salir.": "Demo account: accounts and security cannot be changed; everything else can, in your test space, and it is erased when you leave.",
   "Cuenta demo: su código de dos pasos siempre es 000000. Lo que cambies se borra al salir.": "Demo account: its two-step code is always 000000. Whatever you change is erased when you leave.",
   "Cuentas demo: úsalas como quieras, lo que cambies se borra al salir.": "Demo accounts: use them freely, whatever you change is erased when you leave.",
   "Contraseña demo · código de dos pasos 000000": "Password demo · two-step code 000000",
@@ -548,6 +549,7 @@ export const EXACTO = {
 };
 
 export const PLANTILLAS = [
+  ["Esta cuenta demo está en uso ({n} personas a la vez). Prueba con otra o intenta en unos minutos.", "This demo account is in use ({1} people at once). Try another one or try again in a few minutes."],
   ["Reducir {*}: pesa {n} del portafolio", "Reduce {1}: it weighs {2} of the portfolio"],
   ["Llevarla a {n} implica vender unos {n}. Si las acciones cayeran {n}, se perderían unos {n} menos.", "Bringing it to {1} means selling about {2}. If stocks fell {3}, about {4} less would be lost."],
   ["{*} tiene riesgo alto y pesa {n}", "{1} has high risk and weighs {2}"],
