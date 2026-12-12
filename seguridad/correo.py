@@ -45,6 +45,9 @@ def avisos_disponibles() -> bool:
 
 
 def _transportar(mensaje: EmailMessage, que: str) -> None:
+    from db.connection import en_sandbox  # aqui adentro: seguridad/ no depende de la app al importarse
+    if en_sandbox():
+        raise CorreoNoDisponible("Cuenta demo: en el espacio de prueba no salen correos")
     """Entrega `mensaje` por el SMTP configurado (TLS). CorreoNoDisponible, sin detalles internos, si no se pudo."""
     try:
         contexto = ssl.create_default_context()

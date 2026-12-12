@@ -15,6 +15,7 @@ import threading
 import requests
 
 from config import Config
+from db.connection import en_sandbox
 
 log = logging.getLogger(__name__)
 
@@ -84,5 +85,9 @@ def send(chat_id, text: str, al_terminar=None):
     """Manda el mensaje sin detener la peticion: Telegram a veces tarda varios segundos.
 
     `al_terminar(ok, error)` se llama desde el hilo cuando se sabe si Telegram lo entrego (para dejar constancia del envio)."""
+    if en_sandbox():  # cuenta demo: nada sale; el resultado se anota dentro de su sandbox
+        if al_terminar is not None:
+            al_terminar(False, "Cuenta demo: en el espacio de prueba no salen correos ni mensajes reales")
+        return
     if enabled() and chat_id:
         threading.Thread(target=_enviar, args=(chat_id, text, al_terminar), daemon=True).start()

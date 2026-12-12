@@ -40,10 +40,10 @@ def _settings():
 
 class _State:
     """Conexion + profundidad de transaccion. Una por hilo (y una por peticion Flask)."""
-    __slots__ = ("conn", "depth")
+    __slots__ = ("conn", "depth", "sandbox")
 
     def __init__(self):
-        self.conn, self.depth = None, 0
+        self.conn, self.depth, self.sandbox = None, 0, False
 
 
 _local = threading.local()
@@ -146,6 +146,105 @@ def transaction():
     except psycopg.OperationalError as exc:
         close_connection()
         raise DatabaseUnavailable(str(exc))
+
+
+# -------------------------------------------------------------- sandbox de las cuentas demo
+# Cada sesion demo tiene su conexion con una transaccion que nunca se confirma: ve los datos reales, lo que cambia
+# solo existe para ella y al cerrar sesion, volver a entrar o quedarse quieta se deshace (ROLLBACK). Nada llega a la base.
+SANDBOX_INACTIVIDAD = 10 * 60  # segundos, igual que la sesion
+MAX_SANDBOXES = 6  # conexiones abiertas a la vez; si se llena se descarta la que lleva mas tiempo quieta
+# Respaldo en PostgreSQL: si la app no la cierra (reinicio, hilo colgado), el servidor corta la conexion y suelta sus filas
+_CORTE_POSTGRES = f"{SANDBOX_INACTIVIDAD + 60}s"
+
+
+class _Sandbox:
+    __slots__ = ("conn", "lock", "usado")
+
+    def __init__(self):
+        self.conn, self.lock, self.usado = None, threading.Lock(), time.monotonic()
+
+
+_sandboxes = {}
+_sandboxes_lock = threading.Lock()
+
+
+def _cerrar(conn):
+    if conn is not None and not conn.closed:
+        try:
+            conn.rollback()
+            conn.close()
+        except psycopg.Error:
+            pass
+
+
+def _sandbox_de(clave):
+    """El sandbox de la sesion `clave` (el jti); descarta los vencidos y, si no cabe, el mas viejo."""
+    ahora, sobran = time.monotonic(), []
+    with _sandboxes_lock:
+        for k, sb in list(_sandboxes.items()):
+            if k != clave and ahora - sb.usado > SANDBOX_INACTIVIDAD and not sb.lock.locked():
+                sobran.append(_sandboxes.pop(k))
+        sb = _sandboxes.get(clave)
+        if sb is None:
+            libres = [k for k, s in _sandboxes.items() if not s.lock.locked()]
+            if len(_sandboxes) >= MAX_SANDBOXES and libres:
+                sobran.append(_sandboxes.pop(min(libres, key=lambda k: _sandboxes[k].usado)))
+            sb = _sandboxes[clave] = _Sandbox()
+    for viejo in sobran:
+        _cerrar(viejo.conn)
+    return sb
+
+
+def descartar_sandbox(clave):
+    """Deshace todo lo que hizo la sesion demo `clave` (al cerrar sesion)."""
+    with _sandboxes_lock:
+        sb = _sandboxes.pop(clave, None)
+    if sb is not None:
+        with sb.lock:
+            _cerrar(sb.conn)
+
+
+def en_sandbox():
+    """True si esta peticion corre dentro del sandbox de una cuenta demo (no deben salir correos ni mensajes)."""
+    return _state().sandbox
+
+
+@contextmanager
+def sandbox(clave):
+    """La peticion usa la conexion del sandbox de la sesion `clave`. Las peticiones de una misma sesion van en fila."""
+    sb = _sandbox_de(clave)
+    with sb.lock:
+        if sb.conn is None or sb.conn.closed or sb.conn.info.transaction_status == psycopg.pq.TransactionStatus.UNKNOWN:
+            sb.conn = _connect()
+            sb.conn.execute(f"SET idle_in_transaction_session_timeout = '{_CORTE_POSTGRES}'")
+            sb.conn.execute("BEGIN")
+        st = _state()
+        antes = st.conn, st.depth, st.sandbox
+        st.conn, st.depth, st.sandbox = sb.conn, 1, True
+        try:
+            sb.conn.execute("SAVEPOINT peticion")  # un error deshace solo esta peticion, no todo el sandbox
+            try:
+                yield
+            except BaseException:
+                _deshacer_peticion(sb.conn)
+                raise
+            if sb.conn.info.transaction_status == psycopg.pq.TransactionStatus.INERROR:
+                _deshacer_peticion(sb.conn)
+            else:
+                sb.conn.execute("RELEASE SAVEPOINT peticion")
+        except psycopg.OperationalError as exc:
+            _cerrar(sb.conn)
+            sb.conn = None
+            raise DatabaseUnavailable(str(exc))
+        finally:
+            st.conn, st.depth, st.sandbox = antes
+            sb.usado = time.monotonic()
+
+
+def _deshacer_peticion(conn):
+    if not conn.closed:
+        conn.execute("ROLLBACK TO SAVEPOINT peticion")
+        conn.execute("RELEASE SAVEPOINT peticion")
 
 
 def ping():

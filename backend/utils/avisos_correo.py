@@ -4,6 +4,7 @@ import logging
 import threading
 
 from seguridad import correo
+from db.connection import en_sandbox
 
 log = logging.getLogger(__name__)
 
@@ -29,5 +30,9 @@ def _enviar(destino, titulo, texto, al_terminar):
 
 def send(destino, titulo, texto, al_terminar=None):
     """Manda el aviso en otro hilo. `al_terminar(ok, error)` se llama desde el hilo cuando se sabe si el servidor lo acepto."""
+    if en_sandbox():  # cuenta demo: nada sale; el resultado se anota dentro de su sandbox
+        if al_terminar is not None:
+            al_terminar(False, "Cuenta demo: en el espacio de prueba no salen correos ni mensajes reales")
+        return
     if enabled() and destino:
         threading.Thread(target=_enviar, args=(destino, titulo, texto, al_terminar), daemon=True).start()

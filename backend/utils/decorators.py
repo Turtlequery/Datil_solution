@@ -5,12 +5,16 @@ import jwt as pyjwt
 from flask import g, jsonify, request
 
 from auth.jwt_handler import decode_token, session_status, touch_session
+from db import connection
 from utils import audit
 from utils.accounts import clients_of, effective_permissions, find_user
 
 
 METODOS_DE_LECTURA = ("GET", "HEAD", "OPTIONS")
-RUTAS_PERMITIDAS_A_DEMO = ("/api/auth/logout", "/api/agent/ask")  # cerrar su sesion y preguntarle al asistente
+# La demo cambia lo que quiera dentro de su sandbox, salvo cuentas y seguridad: esas filas las usa el inicio de sesion
+# real y, apartadas por un sandbox, harian esperar a quien entra de verdad.
+RUTAS_DE_CUENTA = ("/api/auth/", "/api/seguridad/", "/api/users")
+SALIR = "/api/auth/logout"
 
 
 def require_auth(f):
@@ -44,10 +48,11 @@ def require_auth(f):
 
         demo = None
         if record.get("mirror_of"):
-            # Cuenta demo: ve todo como su cuenta principal, pero no cambia nada.
+            # Cuenta demo: ve todo como su cuenta principal y lo que cambia vive solo en su sandbox.
             demo = record["username"]
-            if request.method not in METODOS_DE_LECTURA and request.path not in RUTAS_PERMITIDAS_A_DEMO:
-                return jsonify({"error": "Cuenta demo: solo lectura, no se pueden hacer cambios."}), 403
+            if request.method not in METODOS_DE_LECTURA and request.path.startswith(RUTAS_DE_CUENTA) and request.path != SALIR:
+                return jsonify({"error": "Cuenta demo: las cuentas y la seguridad no se cambian; lo demás sí, "
+                                         "en tu espacio de prueba, y se borra al salir."}), 403
             record = find_user(id=record["mirror_of"])
             if record is None or record.get("disabled"):
                 return jsonify({"error": "Usuario no encontrado"}), 401
@@ -62,9 +67,14 @@ def require_auth(f):
             "jti": payload["jti"],
             "demo": demo is not None,
         }
-        if demo is not None:
-            g.current_user["demo_account"] = demo
-        return f(*args, **kwargs)
+        if demo is None:
+            return f(*args, **kwargs)
+        g.current_user["demo_account"] = demo
+        if request.path == SALIR:
+            connection.descartar_sandbox(payload["jti"])
+            return f(*args, **kwargs)
+        with connection.sandbox(payload["jti"]):
+            return f(*args, **kwargs)
 
     return wrapper
 
