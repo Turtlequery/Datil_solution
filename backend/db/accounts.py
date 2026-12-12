@@ -171,10 +171,5 @@ def session_end(jti):
     c.execute("UPDATE sesiones SET cerrada_en = now() WHERE jti = %s AND cerrada_en IS NULL", (jti,))
 
 
-def log_login_attempt(typed, user_id, ok, ip, reason=None):
-    c.execute("INSERT INTO intentos_login (usuario_escrito, usuario_id, exitoso, ip, motivo_fallo) VALUES (%s, %s, %s, %s, %s)",
-              ((typed or "")[:50] or None, user_id, ok, (ip or "0.0.0.0")[:45], reason))
-
-
 def now():
     return datetime.now(timezone.utc)

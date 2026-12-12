@@ -66,11 +66,6 @@ def _elapsed(jti):
     return None if last is None else datetime.now(timezone.utc) - last
 
 
-def is_session_active(jti):
-    elapsed = _elapsed(jti)
-    return elapsed is not None and elapsed <= Config.SESSION_TIMEOUT
-
-
 def seconds_until_timeout(jti):
     elapsed = _elapsed(jti)
     if elapsed is None:
