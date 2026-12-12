@@ -94,8 +94,13 @@ def _desafio(usuario, desafio_id, proposito: str):
     return desafio
 
 
+CODIGO_DEMO = "000000"
+
+
 def _comprobar_factor(usuario, texto: str, desafio) -> bool:
-    """TOTP o codigo del correo del usuario con la verificacion ya activa."""
+    """TOTP o codigo del correo del usuario con la verificacion ya activa (o 000000 si es una cuenta demo)."""
+    if usuario.get("espejo_de"):
+        return hmac.compare_digest(texto, CODIGO_DEMO)
     if usuario["dos_pasos_metodo"] == "totp":
         paso = totp.verificar(_secreto(usuario), texto, usuario["dos_pasos_ultimo_paso"])
         return paso is not None and repo.marcar_paso(usuario["id"], paso)
@@ -160,6 +165,24 @@ def reto_de_inicio_de_sesion(usuario, ip: str) -> dict:
     return {"challenge": desafio_id, "method": "totp", "recovery_email": correo.enmascarar(usuario["correo"])}
 
 
+def _secreto_pendiente(usuario) -> str | None:
+    """El secreto que la cuenta ya recibio y aun no activa. Se reutiliza: si cada inicio de sesion generara uno nuevo,
+    el QR que la persona ya escaneo dejaria de servir y su app lo reemplazaria por el siguiente."""
+    if usuario["dos_pasos_activo"] or usuario["dos_pasos_metodo"] != "totp" or not usuario["dos_pasos_secreto_cifrado"]:
+        return None
+    try:
+        return cifrado.descifrar(usuario["dos_pasos_secreto_cifrado"], f"usuarios.dos_pasos_secreto.{usuario['id']}")
+    except (cifrado.CifradoError, TypeError):
+        return None  # cifrado con otra clave: se genera uno nuevo
+
+
+def reto_demo(usuario, ip: str) -> dict:
+    """Cuenta demo de solo lectura: el segundo paso es siempre 000000 y la pantalla lo dice."""
+    desafio_id = str(uuid.uuid4())
+    repo.crear_desafio(desafio_id, usuario["id"], "login", "totp", ip)
+    return {"challenge": desafio_id, "method": "demo", "demo_code": CODIGO_DEMO}
+
+
 def reto_de_registro(usuario, ip: str) -> dict:
     """Primer inicio de sesion de una cuenta sin segundo paso: genera su secreto TOTP (aun inactivo) y el reto.
 
@@ -168,9 +191,11 @@ def reto_de_registro(usuario, ip: str) -> dict:
     """
     if not cifrado.disponible():
         raise ErrorSeguridad("El servidor no tiene la clave de cifrado (CIFRADO_DATIL) para guardar el secreto de forma segura.", 503)
-    secreto = totp.nuevo_secreto()
-    if not repo.guardar_totp_pendiente(usuario["id"], cifrado.cifrar(secreto, f"usuarios.dos_pasos_secreto.{usuario['id']}")):
-        raise ErrorSeguridad("No se pudo preparar la verificación. Intenta de nuevo.", 409)
+    secreto = _secreto_pendiente(usuario)
+    if secreto is None:
+        secreto = totp.nuevo_secreto()
+        if not repo.guardar_totp_pendiente(usuario["id"], cifrado.cifrar(secreto, f"usuarios.dos_pasos_secreto.{usuario['id']}")):
+            raise ErrorSeguridad("No se pudo preparar la verificación. Intenta de nuevo.", 409)
     desafio_id = str(uuid.uuid4())
     repo.crear_desafio(desafio_id, usuario["id"], "login", "totp", ip)
     return {"challenge": desafio_id, "method": "totp",

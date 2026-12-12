@@ -123,6 +123,10 @@ h1, h2, h3 {
   flex-direction: column;
   gap: 0.15rem;
   flex: 1;
+  /* El admin tiene muchos modulos: la lista se desplaza y el pie (Mi cuenta, Cerrar sesion) siempre queda a la vista */
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .datil-nav-btn {

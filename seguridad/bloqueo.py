@@ -73,7 +73,10 @@ def estado_cuenta(usuario: str) -> Estado:
         "               WHERE lower(usuario_escrito) = %(u)s AND (exitoso OR motivo_fallo = %(reset)s)) "
         "SELECT count(*) AS fallos, max(i.fecha_hora) AS ultimo FROM intentos_login i, corte "
         " WHERE lower(i.usuario_escrito) = %(u)s AND NOT i.exitoso AND i.motivo_fallo = ANY(%(motivos)s) "
-        "   AND i.fecha_hora > corte.t AND i.fecha_hora > now() - make_interval(hours => %(horas)s)",
+        "   AND i.fecha_hora > corte.t AND i.fecha_hora > now() - make_interval(hours => %(horas)s)"
+        # Las cuentas demo tienen la contrasena publica y no pueden cambiar nada: bloquearlas solo serviria para que
+        # cualquiera las dejara sin servicio. Siguen sujetas al bloqueo por IP.
+        "   AND NOT EXISTS (SELECT 1 FROM usuarios d WHERE lower(d.usuario) = %(u)s AND d.espejo_de IS NOT NULL)",
         {"u": normalizar(usuario), "reset": MOTIVO_DESBLOQUEO, "motivos": list(MOTIVOS_QUE_CUENTAN),
          "horas": politica.VENTANA_FALLOS_HORAS})
     return _estado(fila["fallos"], fila["ultimo"], _minutos_para(fila["fallos"]))

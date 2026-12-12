@@ -70,7 +70,7 @@ def _texto(cuerpo: dict, clave: str, maximo: int = 200) -> str:
 
 def _ip() -> str:
     # remote_addr, no X-Forwarded-For: ese encabezado lo escribe el cliente y permitiria saltarse el bloqueo por IP.
-    # Detras de un proxy de confianza hay que configurarlo con werkzeug.middleware.proxy_fix.ProxyFix.
+    # Detras del tunel de Cloudflare, seguridad/red.py ya puso aqui la IP real (solo si la conexion viene del tunel).
     return request.remote_addr or "0.0.0.0"
 
 
@@ -81,7 +81,8 @@ def _usuario_actual():
 def _sesion(usuario):
     return {
         "token": create_token(usuario["id"], usuario["usuario"], usuario["rol"]),
-        "user": {"id": usuario["id"], "username": usuario["usuario"], "name": usuario["nombre"], "role": usuario["rol"]},
+        "user": {"id": usuario["id"], "username": usuario["usuario"], "name": usuario["nombre"], "role": usuario["rol"],
+                 "demo": bool(usuario["espejo_de"])},
         "session_timeout": int(Config.SESSION_TIMEOUT.total_seconds()),
     }
 

@@ -9,6 +9,10 @@ from utils import audit
 from utils.accounts import clients_of, effective_permissions, find_user
 
 
+METODOS_DE_LECTURA = ("GET", "HEAD", "OPTIONS")
+RUTAS_PERMITIDAS_A_DEMO = ("/api/auth/logout", "/api/agent/ask")  # cerrar su sesion y preguntarle al asistente
+
+
 def require_auth(f):
     """Valida el JWT y que la sesion siga activa (10 min desde la ultima accion)."""
 
@@ -38,6 +42,16 @@ def require_auth(f):
         if record is None or record.get("disabled"):
             return jsonify({"error": "Usuario no encontrado"}), 401
 
+        demo = None
+        if record.get("mirror_of"):
+            # Cuenta demo: ve todo como su cuenta principal, pero no cambia nada.
+            demo = record["username"]
+            if request.method not in METODOS_DE_LECTURA and request.path not in RUTAS_PERMITIDAS_A_DEMO:
+                return jsonify({"error": "Cuenta demo: solo lectura, no se pueden hacer cambios."}), 403
+            record = find_user(id=record["mirror_of"])
+            if record is None or record.get("disabled"):
+                return jsonify({"error": "Usuario no encontrado"}), 401
+
         touch_session(payload["jti"])
         g.current_user = {
             "id": record["id"],
@@ -46,7 +60,10 @@ def require_auth(f):
             "role": record["role"],
             "puesto": record.get("puesto"),
             "jti": payload["jti"],
+            "demo": demo is not None,
         }
+        if demo is not None:
+            g.current_user["demo_account"] = demo
         return f(*args, **kwargs)
 
     return wrapper

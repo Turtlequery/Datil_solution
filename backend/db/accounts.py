@@ -6,7 +6,7 @@ import psycopg
 from db import connection as c
 
 USER_SQL = """
-SELECT u.id, u.usuario, u.nombre, u.rol, u.estado, u.contrasena_hash, p.nombre AS puesto,
+SELECT u.id, u.usuario, u.nombre, u.rol, u.estado, u.contrasena_hash, u.espejo_de, p.nombre AS puesto,
        (SELECT k.usuario FROM asignaciones_consultor a JOIN usuarios k ON k.id = a.consultor_id
          WHERE a.cliente_id = u.id AND a.hasta IS NULL) AS consultor
   FROM usuarios u LEFT JOIN puestos p ON p.id = u.puesto_id
@@ -19,7 +19,7 @@ def _legacy(row):
         return None
     return {"id": row["id"], "username": row["usuario"], "name": row["nombre"], "role": row["rol"],
             "password_hash": row["contrasena_hash"], "puesto": row["puesto"], "consultant": row["consultor"],
-            "disabled": row["estado"] != "activo", "deleted": row["estado"] == "baja"}
+            "disabled": row["estado"] != "activo", "deleted": row["estado"] == "baja", "mirror_of": row["espejo_de"]}
 
 
 def list_users():

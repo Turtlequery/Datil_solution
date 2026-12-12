@@ -54,8 +54,8 @@ def _answer(en_sesion):
     if not isinstance(history, list) or len(history) > MAX_HISTORY:
         return jsonify({"error": "Historial de conversacion no valido"}), 400
 
-    # Detras del tunel de Cloudflare la direccion real del visitante llega en CF-Connecting-IP.
-    ip = request.headers.get("CF-Connecting-IP") or request.remote_addr or "?"
+    # remote_addr ya es la IP real detras del tunel (seguridad/red.py); la cabecera directa se podia inventar.
+    ip = request.remote_addr or "?"
     if not _allow(ip):
         response = jsonify({"error": SATURADO})
         response.headers["Retry-After"] = str(WINDOW)

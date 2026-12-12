@@ -9,6 +9,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 from config import Config, DEMO_READONLY
+from seguridad.red import ProxyConfiable
 from routes import register_routes
 import db
 from modules import vigilancia
@@ -27,6 +28,7 @@ CABECERAS_DE_SEGURIDAD = {
 
 def create_app():
     app = Flask(__name__, static_folder=Config.STATIC_DIR, static_url_path="")
+    app.wsgi_app = ProxyConfiable(app.wsgi_app)  # IP real de la persona detras del tunel de Cloudflare (seguridad/red.py)
     app.config.from_object(Config)
     CORS(app, origins=Config.CORS_ORIGINS, supports_credentials=True,
          expose_headers=["Content-Disposition", "X-Content-SHA256", "X-Row-Count"])  # el navegador solo lee estos encabezados de la exportacion si se exponen

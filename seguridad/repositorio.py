@@ -12,7 +12,7 @@ from . import politica
 
 USUARIO_SQL = (
     "SELECT id, usuario, nombre, rol, estado, correo, contrasena_hash, dos_pasos_metodo, dos_pasos_activo, "
-    "dos_pasos_secreto_cifrado, dos_pasos_ultimo_paso FROM usuarios")
+    "dos_pasos_secreto_cifrado, dos_pasos_ultimo_paso, espejo_de FROM usuarios")
 
 
 # ---------------------------------------------------------------- usuarios

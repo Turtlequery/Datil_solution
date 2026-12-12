@@ -45,7 +45,9 @@ def primer_paso(usuario_escrito: str, contrasena: str, ip: str):
         raise ErrorSeguridad("Cuenta suspendida. Contacta al administrador", 403)
 
     # Todas las cuentas usan segundo paso: con uno activo se pide el codigo; sin uno, primero se registra la app (QR).
-    if usuario["dos_pasos_activo"]:
+    if usuario["espejo_de"]:
+        reto = dos_pasos.reto_demo(usuario, ip)
+    elif usuario["dos_pasos_activo"]:
         reto = dos_pasos.reto_de_inicio_de_sesion(usuario, ip)
     else:
         reto = dos_pasos.reto_de_registro(usuario, ip)
@@ -62,7 +64,8 @@ def _usuario_del_reto(desafio_id):
     usuario = repo.usuario_por_id(desafio["usuario_id"]) if desafio else None
     registrando = usuario is not None and not usuario["dos_pasos_activo"] and usuario["dos_pasos_metodo"] == "totp" \
         and bool(usuario["dos_pasos_secreto_cifrado"])
-    if usuario is None or usuario["estado"] != "activo" or not (usuario["dos_pasos_activo"] or registrando):
+    demo = usuario is not None and bool(usuario["espejo_de"])
+    if usuario is None or usuario["estado"] != "activo" or not (demo or usuario["dos_pasos_activo"] or registrando):
         raise dos_pasos.reto_expirado()
     return usuario
 
@@ -70,7 +73,7 @@ def _usuario_del_reto(desafio_id):
 def segundo_paso(desafio_id, codigo: str, ip: str):
     """Usuario ya autenticado por completo (contrasena + codigo). Si era su registro, el codigo correcto activa la app."""
     usuario = _usuario_del_reto(desafio_id)
-    registrando = not usuario["dos_pasos_activo"]
+    registrando = not usuario["dos_pasos_activo"] and not usuario["espejo_de"]
     dos_pasos.verificar_segundo_factor(usuario, codigo, ip, desafio_id, "login")
     if registrando:
         if not repo.activar_totp(usuario["id"]):
