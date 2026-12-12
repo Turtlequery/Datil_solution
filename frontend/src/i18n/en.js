@@ -3,6 +3,10 @@
 // y en el inglés {1}, {2}... son esas capturas en orden.
 // Lo que escribe una persona (avisos de un consultor, notas, nombres, metas) no se traduce a propósito.
 export const EXACTO = {
+  "Cuenta demo: su código de dos pasos siempre es 000000. Lo que cambies se borra al salir.": "Demo account: its two-step code is always 000000. Whatever you change is erased when you leave.",
+  "Cuentas demo: úsalas como quieras, lo que cambies se borra al salir.": "Demo accounts: use them freely, whatever you change is erased when you leave.",
+  "Contraseña demo · código de dos pasos 000000": "Password demo · two-step code 000000",
+  "Cuenta demo · tus cambios se borran al salir": "Demo account · your changes are erased when you leave",
   "Modo de pruebas · solo lectura": "Demo mode · read only",
   "Datil Solutions": "Datil Solutions",
   "Usuario": "User",

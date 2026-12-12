@@ -225,7 +225,7 @@ export default function LoginForm({ enfocar = true, mostrarDemo = true }) {
           ) : (
             <p>
               {demo
-                ? `Cuenta demo de solo lectura: su código de dos pasos siempre es ${reto.demoCode ?? DEMO_CODE}.`
+                ? `Cuenta demo: su código de dos pasos siempre es ${reto.demoCode ?? DEMO_CODE}. Lo que cambies se borra al salir.`
                 : porCorreo
                   ? `Escribe el código de 6 dígitos que enviamos a ${reto.email}.`
                   : "Escribe el código de 6 dígitos de tu app autenticadora."}
@@ -311,9 +311,9 @@ export default function LoginForm({ enfocar = true, mostrarDemo = true }) {
         {mostrarDemo && (
           <div className="datil-demo-hint">
             <p>
-              Cuentas demo de solo lectura.
+              Cuentas demo: úsalas como quieras, lo que cambies se borra al salir.
               <br />
-              Contraseña <b>{DEMO_PASSWORD}</b> · código de dos pasos <b>{DEMO_CODE}</b>
+              {`Contraseña ${DEMO_PASSWORD} · código de dos pasos ${DEMO_CODE}`}
             </p>
             <ul className="datil-demo-accounts">
               {DEMO_ACCOUNTS.map((a) => (

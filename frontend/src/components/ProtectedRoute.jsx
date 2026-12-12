@@ -8,8 +8,8 @@ export default function ProtectedRoute({ children }) {
   if (!isAuthenticated) return <Presentacion />;
   return (
     <>
-      {/* La etiqueta de solo lectura va dentro de la plataforma, no en la carta de presentación */}
-      {(import.meta.env.VITE_DEMO || user?.demo) && <div className="datil-demo-badge">Cuenta demo · solo lectura</div>}
+      {/* La etiqueta de la demo va dentro de la plataforma, no en la carta de presentación */}
+      {(import.meta.env.VITE_DEMO || user?.demo) && <div className="datil-demo-badge">Cuenta demo · tus cambios se borran al salir</div>}
       {children}
     </>
   );
