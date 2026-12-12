@@ -38,7 +38,8 @@ EXPOSE 8000
 # SECRET_KEY es obligatoria: sin ella cada worker generaria una clave distinta.
 # 0.0.0.0 es el interior del contenedor (Docker no puede publicar el puerto si escucha solo en 127.0.0.1);
 # docker-compose.yml lo publica unicamente en 127.0.0.1 del equipo.
-CMD ["sh", "-c", ": \"${SECRET_KEY:?defina SECRET_KEY}\"; exec gunicorn --config gunicorn_conf.py --bind 0.0.0.0:8000 --workers 2 --threads 4 --no-control-socket app:app"]
+# Un proceso con 4 hilos (2026-12-12): cada proceso pesaba ~96 MB y con 2 la vigilancia de alertas corria dos veces.
+CMD ["sh", "-c", ": \"${SECRET_KEY:?defina SECRET_KEY}\"; exec gunicorn --config gunicorn_conf.py --bind 0.0.0.0:8000 --workers 1 --threads 4 --no-control-socket app:app"]
 
 # --- Web + API en una sola imagen (despliegue de produccion: Flask sirve el frontend compilado) ------------------------
 FROM api AS full
