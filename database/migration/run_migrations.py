@@ -39,7 +39,18 @@ def wait_for_database(timeout=90):
     raise SystemExit(f"PostgreSQL no respondio en {timeout}s: {last}")
 
 
+def cortar_sandboxes(conn):
+    """Las cuentas demo guardan sus cambios en transacciones que nunca se confirman (backend/db/connection.py);
+    si alguna sigue abierta, sus filas apartadas harian esperar a la migracion hasta 11 minutos. Son desechables: se cortan."""
+    try:
+        conn.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                     "WHERE application_name = 'datil-demo-sandbox' AND pid <> pg_backend_pid()")
+    except psycopg.Error as exc:  # sin permiso para cortarlas: se sigue (el respaldo de PostgreSQL las corta solo)
+        print(f"No se pudieron cortar los sandboxes demo: {exc}")
+
+
 def apply_schema(conn):
+    cortar_sandboxes(conn)
     conn.execute("CREATE SCHEMA IF NOT EXISTS datil")
     conn.execute("CREATE TABLE IF NOT EXISTS datil.schema_migraciones (version TEXT PRIMARY KEY, checksum TEXT NOT NULL, "
                  "aplicada_en TIMESTAMPTZ NOT NULL DEFAULT now())")

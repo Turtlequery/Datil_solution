@@ -4,6 +4,7 @@ Variables: DATABASE_URL (opcional, gana sobre las demas) o DB_HOST, DB_PORT, DB_
 La conexion usa autocommit: cada sentencia suelta se confirma sola y todo lo que debe ser atomico va dentro de
 `with transaction():` (BEGIN/COMMIT; anidada = SAVEPOINT).
 """
+import atexit
 import logging
 import os
 import threading
@@ -164,6 +165,7 @@ class _Sandbox:
         self.conn, self.lock, self.usado = None, threading.Lock(), time.monotonic()
 
 
+NOMBRE_SANDBOX = "datil-demo-sandbox"
 _sandboxes = {}
 _sandboxes_lock = threading.Lock()
 
@@ -204,6 +206,16 @@ def descartar_sandbox(clave):
             _cerrar(sb.conn)
 
 
+@atexit.register
+def descartar_todos_los_sandboxes():
+    """Al apagarse la app: suelta todas las conexiones demo (nada de ellas se guarda)."""
+    with _sandboxes_lock:
+        todos = list(_sandboxes.values())
+        _sandboxes.clear()
+    for sb in todos:
+        _cerrar(sb.conn)
+
+
 def en_sandbox():
     """True si esta peticion corre dentro del sandbox de una cuenta demo (no deben salir correos ni mensajes)."""
     return _state().sandbox
@@ -217,6 +229,7 @@ def sandbox(clave):
         if sb.conn is None or sb.conn.closed or sb.conn.info.transaction_status == psycopg.pq.TransactionStatus.UNKNOWN:
             sb.conn = _connect()
             sb.conn.execute(f"SET idle_in_transaction_session_timeout = '{_CORTE_POSTGRES}'")
+            sb.conn.execute(f"SET application_name = '{NOMBRE_SANDBOX}'")  # las migraciones las cortan por este nombre
             sb.conn.execute("BEGIN")
         st = _state()
         antes = st.conn, st.depth, st.sandbox
