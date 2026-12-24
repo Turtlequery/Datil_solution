@@ -18,11 +18,11 @@ from utils import reintentos
 
 CABECERAS_DE_SEGURIDAD = {
     "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
+    # Sin X-Frame-Options (no admite lista de sitios): quien puede incrustar lo decide frame-ancestors, solo el portafolio.
     "Referrer-Policy": "no-referrer",
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",  # el navegador la ignora sobre HTTP; vale tras el proxy HTTPS
     "Content-Security-Policy": ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-                                "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"),
+                                "connect-src 'self'; frame-ancestors 'self' https://www.turtlequery.com https://turtlequery.com; base-uri 'self'; form-action 'self'"),
 }
 
 
